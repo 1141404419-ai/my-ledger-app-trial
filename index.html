@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#edf3ee">
-  <meta name="description" content="我的账本周期功能试验版：数据独立保存在本机，不影响正式账本">
+  <meta name="description" content="我的账本周期日期可调试验版：数据独立保存在本机，不影响正式账本">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="robots" content="noindex">
   <link rel="icon" href="./icons/app-icon.svg" type="image/svg+xml">
@@ -246,6 +246,17 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 16px;
+    }
+
+    .trial-banner {
+      margin: 0;
+      padding: 8px 16px;
+      color: var(--green-dark);
+      background: #e6f0e8;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 650;
     }
 
     .month-switcher {
@@ -1062,6 +1073,28 @@
       margin-bottom: 20px;
     }
 
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 2px 2px 14px;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--green);
+    }
+
+    .checkbox-row[hidden] {
+      display: none;
+    }
+
     .field-label {
       display: flex;
       align-items: center;
@@ -1527,18 +1560,6 @@
       min-height: 84px;
     }
 
-    .trial-banner {
-      margin: 0;
-      padding: 9px 16px;
-      color: var(--green-dark);
-      background: var(--green-soft);
-      border-bottom: 1px solid rgba(23, 107, 77, 0.14);
-      font-size: 11px;
-      font-weight: 650;
-      line-height: 1.5;
-      text-align: center;
-    }
-
     .cycle-stack {
       display: grid;
       gap: 14px;
@@ -1548,6 +1569,28 @@
       min-width: 0;
       font-size: clamp(12px, 3.5vw, 15px);
       line-height: 1.35;
+    }
+
+    .cycle-title-button {
+      padding: 6px 4px;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px dashed var(--line-strong);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .cycle-title-button::after {
+      content: "✎";
+      margin-left: 4px;
+      color: var(--ink-faint);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .cycle-title-button:hover {
+      border-bottom-color: var(--green);
     }
 
     .cycle-sync-button {
@@ -1662,7 +1705,7 @@
       </button>
     </header>
 
-    <p class="trial-banner">周期功能试验版 · 数据独立保存，不影响正式账本</p>
+    <p class="trial-banner">周期日期可调试验版 · 数据独立保存，不影响正式账本</p>
 
     <main>
       <section id="ledgerPage" class="page" aria-labelledby="ledgerHeading">
@@ -1712,7 +1755,7 @@
             <button class="month-button" type="button" data-cycle-action="previous" aria-label="上一个周期">
               <span class="month-chevron" aria-hidden="true">‹</span>
             </button>
-            <div id="cycleLabel" class="month-title cycle-title" aria-live="polite"></div>
+            <button id="cycleLabel" class="month-title cycle-title cycle-title-button" type="button" title="点击调整周期日期" aria-live="polite"></button>
             <button class="month-button" type="button" data-cycle-action="next" aria-label="下一个周期">
               <span class="month-chevron" aria-hidden="true">›</span>
             </button>
@@ -1997,7 +2040,7 @@
           </div>
 
           <p id="settingsStatus" class="settings-status" role="alert"></p>
-          <p class="settings-note">这是周期功能试验版，数据独立保存在本机，不会影响正式账本。可先在正式版「设置 → 导出 JSON 备份」，再到本试验版「导入 JSON 恢复」。导入文件会先经过完整格式校验，校验失败不会改动现有数据。</p>
+          <p class="settings-note">建议每月导出一次 JSON 备份。导入文件会先经过完整格式校验，校验失败不会改动现有数据。</p>
         </div>
       </div>
     </div>
@@ -2173,6 +2216,42 @@
     </form>
   </dialog>
 
+  <dialog id="cycleRangeDialog" class="sheet-dialog" aria-labelledby="cycleRangeDialogTitle">
+    <form id="cycleRangeForm" class="dialog-form" novalidate>
+      <div class="dialog-header">
+        <div>
+          <h2 id="cycleRangeDialogTitle">调整周期日期</h2>
+          <p id="cycleRangeDialogSubtitle"></p>
+        </div>
+        <button id="cycleRangeCloseButton" class="close-button" type="button" aria-label="关闭调整窗口">×</button>
+      </div>
+      <div class="dialog-scroll">
+        <div class="form-field">
+          <label class="field-label" for="cycleStartInput">
+            <span>本期开始日期</span>
+          </label>
+          <input id="cycleStartInput" class="input-shell" type="date">
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="cycleEndInput">
+            <span>本期结束日期</span>
+          </label>
+          <input id="cycleEndInput" class="input-shell" type="date">
+        </div>
+        <label id="cycleFutureRow" class="checkbox-row">
+          <input id="cycleFutureCheckbox" type="checkbox">
+          <span>以后每月也按这个开始日算</span>
+        </label>
+        <p id="cycleRangeHint" class="form-hint-text"></p>
+        <p id="cycleRangeError" class="form-error" role="alert"></p>
+        <div class="form-actions">
+          <button id="cycleRangeCancelButton" class="secondary-button" type="button">取消</button>
+          <button class="primary-button" type="submit">保存周期</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <input id="importFileInput" class="sr-only" type="file" accept=".json,application/json">
 
   <script>
@@ -2190,6 +2269,8 @@
       const MAX_TRANSFERS = 20000;
       const MAX_GOALS = 100;
       const MAX_CYCLES = 1000;
+      const MAX_CYCLE_RULES = 500;
+      const DEFAULT_CYCLE_START_DAY = 15;
       const DEFAULT_ACCOUNT_CREATED_AT = 1700000000000;
 
       const ACCOUNT_KINDS = {
@@ -2256,6 +2337,17 @@
         cycleError: document.getElementById("cycleError"),
         cycleCloseButton: document.getElementById("cycleCloseButton"),
         cycleCancelButton: document.getElementById("cycleCancelButton"),
+        cycleRangeDialog: document.getElementById("cycleRangeDialog"),
+        cycleRangeForm: document.getElementById("cycleRangeForm"),
+        cycleRangeDialogSubtitle: document.getElementById("cycleRangeDialogSubtitle"),
+        cycleStartInput: document.getElementById("cycleStartInput"),
+        cycleEndInput: document.getElementById("cycleEndInput"),
+        cycleFutureRow: document.getElementById("cycleFutureRow"),
+        cycleFutureCheckbox: document.getElementById("cycleFutureCheckbox"),
+        cycleRangeHint: document.getElementById("cycleRangeHint"),
+        cycleRangeError: document.getElementById("cycleRangeError"),
+        cycleRangeCloseButton: document.getElementById("cycleRangeCloseButton"),
+        cycleRangeCancelButton: document.getElementById("cycleRangeCancelButton"),
         statsPage: document.getElementById("statsPage"),
         ledgerMonthLabel: document.getElementById("ledgerMonthLabel"),
         statsMonthLabel: document.getElementById("statsMonthLabel"),
@@ -2335,7 +2427,7 @@
       const state = {
         data: createDefaultData(),
         selectedMonth: getCurrentMonth(),
-        selectedCycle: getCurrentCycleKey(),
+        selectedCycle: null,
         activePage: "ledger",
         editingId: null,
         editingAccountId: null,
@@ -2361,7 +2453,8 @@
           accounts: createDefaultAccounts(),
           transfers: [],
           goals: [],
-          cycles: []
+          cycles: [],
+          cycleRules: []
         };
       }
 
@@ -2402,6 +2495,41 @@
         return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}`;
       }
 
+      function addDays(dateString, delta) {
+        const [year, month, day] = dateString.split("-").map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day + delta));
+        return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+      }
+
+      function getMonthLength(month) {
+        const [year, monthNumber] = month.split("-").map(Number);
+        return new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+      }
+
+      function getCycleStartDay(periodKey) {
+        let startDay = DEFAULT_CYCLE_START_DAY;
+        let latestFrom = "";
+        const rules = Array.isArray(state.data?.cycleRules) ? state.data.cycleRules : [];
+        for (const rule of rules) {
+          if (
+            rule
+            && typeof rule.effectiveFrom === "string"
+            && rule.effectiveFrom <= periodKey
+            && rule.effectiveFrom > latestFrom
+          ) {
+            latestFrom = rule.effectiveFrom;
+            startDay = rule.startDay;
+          }
+        }
+        return startDay;
+      }
+
+      function getDefaultCycleStart(periodKey, dayOverride = null) {
+        const day = dayOverride || getCycleStartDay(periodKey);
+        const safeDay = Math.min(Math.max(1, day), getMonthLength(periodKey));
+        return `${periodKey}-${pad2(safeDay)}`;
+      }
+
       function formatMonthLabel(month) {
         const [year, monthNumber] = month.split("-").map(Number);
         return `${year}年${monthNumber}月`;
@@ -2411,31 +2539,67 @@
         return `${Number(month.slice(5, 7))}月`;
       }
 
+      function getCycleSnapshot(periodKey) {
+        return state.data.cycles.find((cycle) => cycle.periodKey === periodKey) || null;
+      }
+
+      function getCycleRange(periodKey) {
+        const current = getCycleSnapshot(periodKey);
+        const prev = getCycleSnapshot(shiftMonth(periodKey, -1));
+        const next = getCycleSnapshot(shiftMonth(periodKey, 1));
+        let startDate;
+        if (current && current.startDate) {
+          startDate = current.startDate;
+        } else if (prev && prev.endDate) {
+          startDate = addDays(prev.endDate, 1);
+        } else {
+          startDate = getDefaultCycleStart(periodKey);
+        }
+        let endDate;
+        if (current && current.endDate) {
+          endDate = current.endDate;
+        } else {
+          const nextStart = next && next.startDate
+            ? next.startDate
+            : getDefaultCycleStart(shiftMonth(periodKey, 1));
+          endDate = addDays(nextStart, -1);
+        }
+        if (endDate < startDate) {
+          endDate = startDate;
+        }
+        return { startDate, endDate };
+      }
+
       function getCycleKeyForDate(dateString = getLocalDateString()) {
+        const monthKey = dateString.slice(0, 7);
+        const candidates = [
+          monthKey,
+          shiftMonth(monthKey, -1),
+          shiftMonth(monthKey, 1),
+          shiftMonth(monthKey, -2),
+          shiftMonth(monthKey, 2)
+        ];
+        for (const candidate of candidates) {
+          const { startDate, endDate } = getCycleRange(candidate);
+          if (dateString >= startDate && dateString <= endDate) {
+            return candidate;
+          }
+        }
         const [year, month, day] = dateString.split("-").map(Number);
-        const monthKey = `${year}-${pad2(month)}`;
-        return day >= 15 ? monthKey : shiftMonth(monthKey, -1);
+        const fallbackMonth = `${year}-${pad2(month)}`;
+        return day >= getCycleStartDay(fallbackMonth) ? fallbackMonth : shiftMonth(fallbackMonth, -1);
       }
 
       function getCurrentCycleKey() {
         return getCycleKeyForDate(getLocalDateString());
       }
 
-      function getCycleRange(periodKey) {
-        return {
-          startDate: `${periodKey}-15`,
-          endDate: `${shiftMonth(periodKey, 1)}-14`
-        };
-      }
-
       function formatCycleLabel(periodKey) {
-        const nextKey = shiftMonth(periodKey, 1);
-        const startYear = Number(periodKey.slice(0, 4));
-        const startMonth = Number(periodKey.slice(5, 7));
-        const endYear = Number(nextKey.slice(0, 4));
-        const endMonth = Number(nextKey.slice(5, 7));
-        const head = `${startYear}年${startMonth}月15日`;
-        const tail = startYear === endYear ? `${endMonth}月14日` : `${endYear}年${endMonth}月14日`;
+        const { startDate, endDate } = getCycleRange(periodKey);
+        const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
+        const [endYear, endMonth, endDay] = endDate.split("-").map(Number);
+        const head = `${startYear}年${startMonth}月${startDay}日`;
+        const tail = startYear === endYear ? `${endMonth}月${endDay}日` : `${endYear}年${endMonth}月${endDay}日`;
         return `${head} – ${tail}`;
       }
 
@@ -2821,8 +2985,11 @@
             }
             cycleKeys.add(cycle.periodKey);
             if (
-              !Number.isSafeInteger(cycle.openingBalanceCents)
-              || Math.abs(cycle.openingBalanceCents) > MAX_AMOUNT_CENTS
+              cycle.openingBalanceCents !== null
+              && (
+                !Number.isSafeInteger(cycle.openingBalanceCents)
+                || Math.abs(cycle.openingBalanceCents) > MAX_AMOUNT_CENTS
+              )
             ) {
               throw new Error(`第 ${index + 1} 个周期期初金额不正确`);
             }
@@ -2833,13 +3000,57 @@
             ) {
               throw new Error(`第 ${index + 1} 个周期创建时间不正确`);
             }
-            return {
+            if (cycle.startDate !== undefined && !isValidDateString(cycle.startDate)) {
+              throw new Error(`第 ${index + 1} 个周期开始日期不正确`);
+            }
+            if (cycle.endDate !== undefined && !isValidDateString(cycle.endDate)) {
+              throw new Error(`第 ${index + 1} 个周期结束日期不正确`);
+            }
+            if (
+              cycle.startDate !== undefined
+              && cycle.endDate !== undefined
+              && cycle.startDate > cycle.endDate
+            ) {
+              throw new Error(`第 ${index + 1} 个周期起止日期顺序不正确`);
+            }
+            const normalizedCycle = {
               id,
               periodKey: cycle.periodKey,
-              openingBalanceCents: cycle.openingBalanceCents,
+              openingBalanceCents: cycle.openingBalanceCents === undefined ? null : cycle.openingBalanceCents,
               createdAt: cycle.createdAt
             };
+            if (cycle.startDate !== undefined) {
+              normalizedCycle.startDate = cycle.startDate;
+            }
+            if (cycle.endDate !== undefined) {
+              normalizedCycle.endDate = cycle.endDate;
+            }
+            return normalizedCycle;
           });
+        }
+
+        let cycleRules = [];
+        if (input.cycleRules !== undefined) {
+          if (!Array.isArray(input.cycleRules) || input.cycleRules.length > MAX_CYCLE_RULES) {
+            throw new Error("周期规则格式不正确");
+          }
+          const ruleKeys = new Set();
+          cycleRules = input.cycleRules.map((rule, index) => {
+            if (!isPlainObject(rule)) {
+              throw new Error(`第 ${index + 1} 条周期规则格式不正确`);
+            }
+            if (!isMonthString(rule.effectiveFrom)) {
+              throw new Error(`第 ${index + 1} 条周期规则生效月份不正确`);
+            }
+            if (!Number.isInteger(rule.startDay) || rule.startDay < 1 || rule.startDay > 31) {
+              throw new Error(`第 ${index + 1} 条周期规则开始日不正确`);
+            }
+            if (ruleKeys.has(rule.effectiveFrom)) {
+              throw new Error("周期规则生效月份重复");
+            }
+            ruleKeys.add(rule.effectiveFrom);
+            return { effectiveFrom: rule.effectiveFrom, startDay: rule.startDay };
+          }).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
         }
 
         return {
@@ -2849,7 +3060,8 @@
           accounts,
           transfers,
           goals,
-          cycles
+          cycles,
+          cycleRules
         };
       }
 
@@ -2933,7 +3145,8 @@
           accounts: patch.accounts || state.data.accounts,
           transfers: patch.transfers || state.data.transfers,
           goals: patch.goals || state.data.goals,
-          cycles: patch.cycles || state.data.cycles
+          cycles: patch.cycles || state.data.cycles,
+          cycleRules: patch.cycleRules || state.data.cycleRules
         };
       }
 
@@ -3196,11 +3409,13 @@
         const summary = calculateSummary(records);
         const dailyAccount = state.data.accounts.find((account) => account.kind === "daily");
         const dailyBalance = dailyAccount ? getAccountBalance(state.data, dailyAccount.id) : 0;
-        const snapshot = state.data.cycles.find((cycle) => cycle.periodKey === periodKey);
+        const snapshot = getCycleSnapshot(periodKey);
+        const hasOpening = snapshot && snapshot.openingBalanceCents !== null;
 
         dom.cycleLabel.textContent = formatCycleLabel(periodKey);
+        dom.cycleLabel.setAttribute("aria-label", `${formatCycleLabel(periodKey)}，点击调整周期日期`);
         dom.cycleTodayButton.hidden = isCurrent;
-        dom.cycleOpeningSummary.textContent = snapshot
+        dom.cycleOpeningSummary.textContent = hasOpening
           ? formatCurrency(snapshot.openingBalanceCents)
           : "未设置";
         dom.cycleIncomeSummary.textContent = formatCurrency(summary.incomeCents);
@@ -3213,7 +3428,7 @@
           dom.cycleHeroAmount.textContent = formatCurrency(summary.balanceCents);
         }
         const periodText = `${startDate.replace(/-/g, "/")} 至 ${endDate.replace(/-/g, "/")}`;
-        const openingText = snapshot ? `期初 ${formatCurrency(snapshot.openingBalanceCents)}` : "未设置期初";
+        const openingText = hasOpening ? `期初 ${formatCurrency(snapshot.openingBalanceCents)}` : "未设置期初";
         dom.cycleHeroNote.textContent = `${periodText} · ${openingText} · 收入 ${formatCurrency(summary.incomeCents)} · 支出 ${formatCurrency(summary.expenseCents)}`;
         dom.syncCycleButton.textContent = isCurrent ? "同步本期日常余额" : "回到本期并同步余额";
         dom.cycleRecordCount.textContent = records.length
@@ -3478,7 +3693,8 @@
           || dom.accountDialog.open
           || dom.goalDialog.open
           || dom.transferDialog.open
-          || dom.cycleDialog.open;
+          || dom.cycleDialog.open
+          || dom.cycleRangeDialog.open;
         document.body.classList.toggle("modal-open", hasOpenDialog);
       }
 
@@ -3999,9 +4215,9 @@
           return;
         }
         const dailyBalance = getAccountBalance(state.data, dailyAccount.id);
-        const snapshot = state.data.cycles.find((cycle) => cycle.periodKey === currentKey);
+        const snapshot = getCycleSnapshot(currentKey);
         dom.cycleDialogSubtitle.textContent = `${formatCycleLabel(currentKey)} · 只同步日常账户`;
-        dom.cycleBalanceHint.textContent = snapshot
+        dom.cycleBalanceHint.textContent = snapshot && snapshot.openingBalanceCents !== null
           ? `当前余额 ${formatCurrency(dailyBalance)} · 本期期初 ${formatCurrency(snapshot.openingBalanceCents)}`
           : `当前余额 ${formatCurrency(dailyBalance)}`;
         dom.cycleBalanceInput.value = formatEditableAmount(dailyBalance);
@@ -4044,13 +4260,19 @@
             ? { ...account, adjustCents: nextAdjustCents }
             : account
         ));
-        const existing = state.data.cycles.find((cycle) => cycle.periodKey === periodKey);
+        const existing = getCycleSnapshot(periodKey);
         const cycle = {
           id: existing ? existing.id : createId(),
           periodKey,
           openingBalanceCents: openingCents,
           createdAt: existing ? existing.createdAt : Date.now()
         };
+        if (existing && existing.startDate) {
+          cycle.startDate = existing.startDate;
+        }
+        if (existing && existing.endDate) {
+          cycle.endDate = existing.endDate;
+        }
         const cycles = existing
           ? state.data.cycles.map((entry) => (entry.id === existing.id ? cycle : entry))
           : [...state.data.cycles, cycle];
@@ -4065,6 +4287,122 @@
         switchPage("cycle");
         renderAll();
         showToast("已同步本期日常余额");
+      }
+
+      function updateCycleRangeEndFromStart() {
+        if (!dom.cycleFutureCheckbox.checked || dom.cycleFutureRow.hidden) {
+          return;
+        }
+        const startDate = dom.cycleStartInput.value;
+        if (!isValidDateString(startDate)) {
+          return;
+        }
+        const day = Number(startDate.slice(8, 10));
+        const nextKey = shiftMonth(state.selectedCycle, 1);
+        const nextStart = getDefaultCycleStart(nextKey, day);
+        dom.cycleEndInput.value = addDays(nextStart, -1);
+      }
+
+      function updateCycleRangeHint() {
+        const startDate = dom.cycleStartInput.value;
+        const endDate = dom.cycleEndInput.value;
+        if (!isValidDateString(startDate) || !isValidDateString(endDate)) {
+          dom.cycleRangeHint.textContent = "";
+          return;
+        }
+        const preview = `${startDate.replace(/-/g, "/")} 至 ${endDate.replace(/-/g, "/")}`;
+        const futureText = dom.cycleFutureCheckbox.checked && !dom.cycleFutureRow.hidden
+          ? ` 勾选后，下一期起默认每月按 ${Number(startDate.slice(8, 10))} 日重置。`
+          : "";
+        dom.cycleRangeHint.textContent = `保存后本期为 ${preview}。相邻周期的边界会自动让位，账单按日期重新归类，账单内容不变；期初可用保留。${futureText}`;
+      }
+
+      function openCycleRangeDialog() {
+        const periodKey = state.selectedCycle;
+        const { startDate, endDate } = getCycleRange(periodKey);
+        const isCurrent = periodKey === getCurrentCycleKey();
+        dom.cycleRangeDialogSubtitle.textContent = `当前：${formatCycleLabel(periodKey)}`;
+        dom.cycleStartInput.value = startDate;
+        dom.cycleEndInput.value = endDate;
+        dom.cycleFutureCheckbox.checked = false;
+        dom.cycleFutureRow.hidden = !isCurrent;
+        setFormError(dom.cycleRangeError, "");
+        updateCycleRangeHint();
+        showDialog(dom.cycleRangeDialog);
+      }
+
+      function saveCycleRange(event) {
+        event.preventDefault();
+        setFormError(dom.cycleRangeError, "");
+        const periodKey = state.selectedCycle;
+        const startDate = dom.cycleStartInput.value;
+        const endDate = dom.cycleEndInput.value;
+        if (!isValidDateString(startDate) || !isValidDateString(endDate)) {
+          setFormError(dom.cycleRangeError, "请选择有效的开始日期和结束日期");
+          return;
+        }
+        if (startDate > endDate) {
+          setFormError(dom.cycleRangeError, "开始日期不能晚于结束日期");
+          return;
+        }
+        const prevKey = shiftMonth(periodKey, -1);
+        const nextKey = shiftMonth(periodKey, 1);
+        const prevRange = getCycleRange(prevKey);
+        const nextRange = getCycleRange(nextKey);
+        if (startDate <= prevRange.startDate) {
+          setFormError(
+            dom.cycleRangeError,
+            `开始日期必须晚于上一期开始日期（${prevRange.startDate.replace(/-/g, "/")}），以免上一期没有日期`
+          );
+          return;
+        }
+        if (endDate >= nextRange.endDate) {
+          setFormError(
+            dom.cycleRangeError,
+            `结束日期必须早于下一期结束日期（${nextRange.endDate.replace(/-/g, "/")}），以免下一期没有日期`
+          );
+          return;
+        }
+        const existing = getCycleSnapshot(periodKey);
+        const previousEnd = addDays(startDate, -1);
+        const nextStart = addDays(endDate, 1);
+        const applyFuture = dom.cycleFutureCheckbox.checked && !dom.cycleFutureRow.hidden;
+        const updatedEntry = {
+          id: existing ? existing.id : createId(),
+          periodKey,
+          openingBalanceCents: existing ? existing.openingBalanceCents : null,
+          startDate,
+          endDate,
+          createdAt: existing ? existing.createdAt : Date.now()
+        };
+        const cycles = existing
+          ? state.data.cycles.map((entry) => (entry.periodKey === periodKey ? updatedEntry : { ...entry }))
+          : [...state.data.cycles.map((entry) => ({ ...entry })), updatedEntry];
+        const prevEntry = cycles.find((entry) => entry.periodKey === prevKey);
+        if (prevEntry && prevEntry.endDate) {
+          prevEntry.endDate = previousEnd;
+        }
+        const nextEntry = cycles.find((entry) => entry.periodKey === nextKey);
+        if (nextEntry && nextEntry.startDate) {
+          nextEntry.startDate = nextStart;
+        }
+        let cycleRules = state.data.cycleRules;
+        if (applyFuture) {
+          const startDay = Number(startDate.slice(8, 10));
+          cycleRules = state.data.cycleRules
+            .filter((rule) => rule.effectiveFrom !== nextKey)
+            .concat([{ effectiveFrom: nextKey, startDay }])
+            .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+        }
+        try {
+          commitData(buildCandidateData({ cycles, cycleRules }));
+        } catch (error) {
+          setFormError(dom.cycleRangeError, error.message);
+          return;
+        }
+        closeDialog(dom.cycleRangeDialog);
+        renderAll();
+        showToast("周期日期已更新");
       }
 
       function saveEntry(event) {
@@ -4167,7 +4505,8 @@
           accounts: state.data.accounts,
           transfers: state.data.transfers,
           goals: state.data.goals,
-          cycles: state.data.cycles
+          cycles: state.data.cycles,
+          cycleRules: state.data.cycleRules
         };
         downloadFile(
           JSON.stringify(payload, null, 2),
@@ -4325,6 +4664,24 @@
         dom.cycleForm.addEventListener("submit", saveCycle);
         dom.cycleCloseButton.addEventListener("click", () => closeDialog(dom.cycleDialog));
         dom.cycleCancelButton.addEventListener("click", () => closeDialog(dom.cycleDialog));
+        dom.cycleLabel.addEventListener("click", openCycleRangeDialog);
+        dom.cycleRangeForm.addEventListener("submit", saveCycleRange);
+        dom.cycleRangeCloseButton.addEventListener("click", () => closeDialog(dom.cycleRangeDialog));
+        dom.cycleRangeCancelButton.addEventListener("click", () => closeDialog(dom.cycleRangeDialog));
+        dom.cycleStartInput.addEventListener("input", () => {
+          updateCycleRangeEndFromStart();
+          updateCycleRangeHint();
+          setFormError(dom.cycleRangeError, "");
+        });
+        dom.cycleEndInput.addEventListener("input", () => {
+          updateCycleRangeHint();
+          setFormError(dom.cycleRangeError, "");
+        });
+        dom.cycleFutureCheckbox.addEventListener("change", () => {
+          updateCycleRangeEndFromStart();
+          updateCycleRangeHint();
+          setFormError(dom.cycleRangeError, "");
+        });
         dom.addButton.addEventListener("click", () => {
           if (state.activePage !== "cycle") {
             openNewEntry();
@@ -4441,7 +4798,7 @@
           }
         });
 
-        [dom.entryDialog, dom.settingsDialog, dom.accountDialog, dom.goalDialog, dom.transferDialog, dom.cycleDialog].forEach((dialog) => {
+        [dom.entryDialog, dom.settingsDialog, dom.accountDialog, dom.goalDialog, dom.transferDialog, dom.cycleDialog, dom.cycleRangeDialog].forEach((dialog) => {
           dialog.addEventListener("click", (event) => {
             if (event.target === dialog) {
               closeDialog(dialog);
@@ -4462,6 +4819,7 @@
 
       function init() {
         state.data = loadData();
+        state.selectedCycle = getCurrentCycleKey();
         bindEvents();
         renderAll();
         if (state.loadWarning) {
